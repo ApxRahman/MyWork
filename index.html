@@ -1,0 +1,1609 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ExpatFlow — Manajemen Izin TKA & KITAS</title>
+  <!-- Tailwind CSS CDN (Akan di-bundle / cache offline oleh browser WebView) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-opacity: 0.35;
+      --accent-color: #166534; /* Emerald/Forest Green elegan sesuai referensi */
+      --accent-light: #dcfce7;
+    }
+
+    * {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #eef2f0;
+      color: #1e293b;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Layer Wallpaper Custom dengan kontrol opasitas maksimal 50% */
+    #wallpaper-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image: url('https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1080&q=80');
+      background-size: cover;
+      background-position: center;
+      opacity: var(--bg-opacity);
+      transition: opacity 0.2s ease, background-image 0.3s ease;
+    }
+
+    /* Layer gradasi halus agar teks selalu kontras & nyaman di mata */
+    #ambient-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(180deg, rgba(255,255,255,0.65) 0%, rgba(241,245,243,0.78) 100%);
+      pointer-events: none;
+    }
+
+    /* Efek Frosted Ice / Glassmorphism */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 28px -6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .glass-card-subtle {
+      background: rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(12px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+    }
+
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-top: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Custom Scrollbar tersembunyi untuk horizontal scroll */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Animasi transisi halus */
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom Range Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #166534;
+      cursor: pointer;
+      margin-top: -7px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      border: 2px solid white;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: rgba(22, 101, 52, 0.2);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="pb-24 select-none">
+
+  <!-- Background Wallpaper & Overlay -->
+  <div id="wallpaper-layer"></div>
+  <div id="ambient-overlay"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="glass-card px-4 py-2.5 rounded-full flex items-center gap-2 shadow-lg border border-emerald-200">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-700"></i>
+      <span id="toast-msg" class="text-xs font-semibold text-slate-800">Tersimpan</span>
+    </div>
+  </div>
+
+  <!-- ==================== HEADER TOP ==================== -->
+  <header class="sticky top-0 z-30 px-5 pt-5 pb-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-emerald-800 text-white flex items-center justify-center shadow-md shadow-emerald-900/15">
+        <i data-lucide="shield-check" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-extrabold tracking-tight text-slate-900 leading-tight">ExpatFlow</h1>
+        <p id="header-date" class="text-[11px] font-medium text-slate-500">Manajemen Izin TKA</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="openNewClientModal()" class="glass-card px-3.5 py-2 rounded-2xl flex items-center gap-1.5 text-xs font-bold text-emerald-800 active:scale-95 transition">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Klien / TKA</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main id="app-content" class="px-5 space-y-4 fade-in">
+    <!-- Konten dinamis dirender oleh JavaScript -->
+  </main>
+
+  <!-- ==================== BOTTOM NAVIGATION ==================== -->
+  <nav class="glass-nav fixed bottom-0 inset-x-0 z-40 px-4 py-2.5 flex justify-around items-center">
+    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-emerald-800 font-bold transition">
+      <i data-lucide="layout-grid" class="w-5 h-5"></i>
+      <span class="text-[10px]">Beranda</span>
+    </button>
+    <button onclick="switchTab('clients')" data-tab="clients" class="nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-slate-500 font-medium transition">
+      <i data-lucide="briefcase" class="w-5 h-5"></i>
+      <span class="text-[10px]">Klien & TKA</span>
+    </button>
+    <button onclick="switchTab('templates')" data-tab="templates" class="nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-slate-500 font-medium transition">
+      <i data-lucide="list-checks" class="w-5 h-5"></i>
+      <span class="text-[10px]">Master Syarat</span>
+    </button>
+    <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-slate-500 font-medium transition">
+      <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+      <span class="text-[10px]">Tampilan</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL CONTAINER ==================== -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modal-box" class="glass-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl fade-in">
+      <!-- Konten Modal Dinamis -->
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & DEFAULT MASTER DATA (100% LOCAL STORAGE + EDITABLE)
+    // =========================================================================
+    const STORAGE_KEY = 'expatflow_db_v1';
+
+    const DEFAULT_STAGES = [
+      { id: 'stg_1', short: 'Dokumen', name: '1. Kelengkapan Dokumen' },
+      { id: 'stg_2', short: 'RPTKA/IMTA', name: '2. RPTKA & Notifikasi (Kemnaker)' },
+      { id: 'stg_3', short: 'e-Visa', name: '3. Pengajuan VITAS / e-Visa' },
+      { id: 'stg_4', short: 'e-KITAS', name: '4. Penerbitan e-KITAS & MERP' },
+      { id: 'stg_5', short: 'Selesai', name: '5. Serah Terima Dokumen Resmi' }
+    ];
+
+    const DEFAULT_CHECKLIST_MASTER = [
+      // Level Legalitas Perusahaan (PT)
+      { id: 'm_pt_1', scope: 'COMPANY', stageId: 'LEGAL', title: 'Akun TKA Online Kemnaker Aktif', required: true },
+      { id: 'm_pt_2', scope: 'COMPANY', stageId: 'LEGAL', title: 'WLKP (Wajib Lapor Ketenagakerjaan) SiapKerja Valid', required: true },
+      { id: 'm_pt_3', scope: 'COMPANY', stageId: 'LEGAL', title: 'NIB & Akta Pendirian / Perubahan Terbaru', required: true },
+      { id: 'm_pt_4', scope: 'COMPANY', stageId: 'LEGAL', title: 'KTP & NPWP Direktur / Penanggung Jawab', required: true },
+      { id: 'm_pt_5', scope: 'COMPANY', stageId: 'LEGAL', title: 'Surat Penunjukan TKI Pendamping', required: false },
+
+      // Level Individu TKA - Tahap Dokumen
+      { id: 'm_tka_1', scope: 'TKA', stageId: 'stg_1', title: 'Scan Paspor Berwarna (Masa berlaku min. 18 bulan)', required: true },
+      { id: 'm_tka_2', scope: 'TKA', stageId: 'stg_1', title: 'Ijazah Pendidikan Terakhir (Terjemahan Inggris/Indonesia)', required: true },
+      { id: 'm_tka_3', scope: 'TKA', stageId: 'stg_1', title: 'CV / Daftar Riwayat Hidup & Sertifikat Kompetensi', required: true },
+      { id: 'm_tka_4', scope: 'TKA', stageId: 'stg_1', title: 'Pas Foto Terbaru Latar Merah (4x6)', required: true },
+      { id: 'm_tka_5', scope: 'TKA', stageId: 'stg_1', title: 'Polis Asuransi Kesehatan / BPJS Ketenagakerjaan', required: true },
+      { id: 'm_tka_6', scope: 'TKA', stageId: 'stg_1', title: 'Draft Kontrak Kerja / Perjanjian Kerja', required: true },
+
+      // Tahap RPTKA & IMTA
+      { id: 'm_tka_7', scope: 'TKA', stageId: 'stg_2', title: 'Input Pengajuan RPTKA di TKA Online', required: true },
+      { id: 'm_tka_8', scope: 'TKA', stageId: 'stg_2', title: 'Pembayaran Kode Billing DKP-TKA (USD 100/bln)', required: true },
+      { id: 'm_tka_9', scope: 'TKA', stageId: 'stg_2', title: 'Terbit Pengesahan RPTKA & Notifikasi (IMTA)', required: true },
+
+      // Tahap e-Visa
+      { id: 'm_tka_10', scope: 'TKA', stageId: 'stg_3', title: 'Input Permohonan VITAS di evisa.imigrasi.go.id', required: true },
+      { id: 'm_tka_11', scope: 'TKA', stageId: 'stg_3', title: 'Pembayaran Billing PNBP Visa & Terbit e-Visa', required: true },
+
+      // Tahap e-KITAS & Selesai
+      { id: 'm_tka_12', scope: 'TKA', stageId: 'stg_4', title: 'Lapor Kedatangan / Biometrik Imigrasi', required: true },
+      { id: 'm_tka_13', scope: 'TKA', stageId: 'stg_4', title: 'Terbit e-KITAS & MERP', required: true },
+      { id: 'm_tka_14', scope: 'TKA', stageId: 'stg_5', title: 'Kirim Softcopy & Tanda Terima Dokumen ke HRD PT', required: true }
+    ];
+
+    // Contoh data awal agar langsung terlihat rapi saat pertama kali dibuka
+    function createSampleData() {
+      const today = new Date();
+      const target10Days = addWorkDays(today, 10);
+      const target4Days = addWorkDays(today, 3);
+
+      return {
+        settings: {
+          userName: 'Konsultan Izin TKA',
+          wallpaperUrl: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1080&q=80',
+          wallpaperOpacity: 0.35 // Maksimal 0.50 (50%)
+        },
+        stages: JSON.parse(JSON.stringify(DEFAULT_STAGES)),
+        masterChecklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST_MASTER)),
+        companies: [
+          {
+            id: 'comp_demo_1',
+            name: 'PT. Nusantara Teknologi Maju',
+            picName: 'Ibu Rina (HRD)',
+            picPhone: '081234567890',
+            createdAt: today.toISOString(),
+            companyChecklist: [
+              { id: 'c1', title: 'Akun TKA Online Kemnaker Aktif', done: true },
+              { id: 'c2', title: 'WLKP (Wajib Lapor Ketenagakerjaan) SiapKerja Valid', done: true },
+              { id: 'c3', title: 'NIB & Akta Pendirian / Perubahan Terbaru', done: true }
+            ],
+            expats: [
+              {
+                id: 'exp_1',
+                name: 'Kenji Takahashi',
+                nationality: 'Jepang',
+                passportNo: 'TK8892014',
+                position: 'Technical Advisor',
+                serviceType: 'KITAS Baru (1 Tahun)',
+                startDate: today.toISOString().split('T')[0],
+                workDaysEst: 10,
+                dueDate: target10Days.toISOString().split('T')[0],
+                currentStageIndex: 1, // Sedang di RPTKA/IMTA
+                billingCode: '820261215009812 (DKP-TKA)',
+                notes: 'Draft RPTKA sudah disubmit, menunggu verifikasi analis Kemnaker.',
+                checklist: DEFAULT_CHECKLIST_MASTER.filter(i => i.scope === 'TKA').map((item, idx) => ({
+                  id: 'chk_1_' + idx,
+                  stageId: item.stageId,
+                  title: item.title,
+                  done: idx < 7 // 7 item pertama sudah selesai
+                }))
+              },
+              {
+                id: 'exp_2',
+                name: 'David Miller',
+                nationality: 'Amerika Serikat',
+                passportNo: 'US5541920',
+                position: 'Operations Director',
+                serviceType: 'KITAS Baru (1 Tahun)',
+                startDate: today.toISOString().split('T')[0],
+                workDaysEst: 10,
+                dueDate: target4Days.toISOString().split('T')[0],
+                currentStageIndex: 2, // Sedang di e-Visa
+                billingCode: '9100238192 (PNBP e-Visa)',
+                notes: 'Notifikasi IMTA terbit. Pengajuan e-Visa sudah dibayar.',
+                checklist: DEFAULT_CHECKLIST_MASTER.filter(i => i.scope === 'TKA').map((item, idx) => ({
+                  id: 'chk_2_' + idx,
+                  stageId: item.stageId,
+                  title: item.title,
+                  done: idx < 10
+                }))
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    let db = loadDB();
+    let currentTab = 'dashboard';
+    let selectedCompanyId = null;
+    let selectedExpatId = null;
+    let templateFilterScope = 'TKA';
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const sample = createSampleData();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sample));
+          return sample;
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        return createSampleData();
+      }
+    }
+
+    function saveDB() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        applyWallpaperSettings();
+      } catch (e) {
+        showToast('Gagal menyimpan (Memori penuh)');
+      }
+    }
+
+    // =========================================================================
+    // 2. HELPER FUNCTIONS (HARI KERJA, TANGGAL, TOAST, WALLPAPER)
+    // =========================================================================
+    function addWorkDays(startDateObj, workDays) {
+      let current = new Date(startDateObj);
+      let added = 0;
+      while (added < workDays) {
+        current.setDate(current.getDate() + 1);
+        const day = current.getDay();
+        if (day !== 0 && day !== 6) { // Lewati Minggu (0) & Sabtu (6)
+          added++;
+        }
+      }
+      return current;
+    }
+
+    function getRemainingWorkDays(dueDateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const due = new Date(dueDateStr);
+      due.setHours(0, 0, 0, 0);
+      if (due < today) {
+        return -Math.ceil((today - due) / (1000 * 60 * 60 * 24));
+      }
+      let count = 0;
+      let cur = new Date(today);
+      while (cur < due) {
+        cur.setDate(cur.getDate() + 1);
+        if (cur.getDay() !== 0 && cur.getDay() !== 6) count++;
+      }
+      return count;
+    }
+
+    function formatDateID(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    function applyWallpaperSettings() {
+      // Pastikan opasitas tidak pernah melebihi 0.50 (50%)
+      let op = parseFloat(db.settings.wallpaperOpacity);
+      if (isNaN(op) || op < 0) op = 0;
+      if (op > 0.5) op = 0.5;
+      db.settings.wallpaperOpacity = op;
+
+      document.documentElement.style.setProperty('--bg-opacity', op);
+      const wpLayer = document.getElementById('wallpaper-layer');
+      if (db.settings.wallpaperUrl) {
+        wpLayer.style.backgroundImage = `url('${db.settings.wallpaperUrl}')`;
+      }
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & RENDER CONTROLLER
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      selectedCompanyId = null;
+      selectedExpatId = null;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.remove('text-slate-500', 'font-medium');
+          btn.classList.add('text-emerald-800', 'font-bold', 'bg-emerald-900/5');
+        } else {
+          btn.classList.add('text-slate-500', 'font-medium');
+          btn.classList.remove('text-emerald-800', 'font-bold', 'bg-emerald-900/5');
+        }
+      });
+
+      render();
+    }
+
+    function render() {
+      const container = document.getElementById('app-content');
+      const now = new Date();
+      document.getElementById('header-date').textContent = now.toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+
+      if (selectedExpatId && selectedCompanyId) {
+        container.innerHTML = renderExpatDetailView(selectedCompanyId, selectedExpatId);
+      } else if (selectedCompanyId) {
+        container.innerHTML = renderCompanyDetailView(selectedCompanyId);
+      } else if (currentTab === 'dashboard') {
+        container.innerHTML = renderDashboardView();
+      } else if (currentTab === 'clients') {
+        container.innerHTML = renderClientsListView();
+      } else if (currentTab === 'templates') {
+        container.innerHTML = renderMasterTemplateView();
+      } else if (currentTab === 'settings') {
+        container.innerHTML = renderSettingsView();
+      }
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4. VIEW: DASHBOARD (CLEAN, ANTI-MUMET, FROSTED ICE)
+    // =========================================================================
+    function renderDashboardView() {
+      let totalActiveExpats = 0;
+      let nearDeadlineCount = 0;
+      let completedCount = 0;
+      let activeTasks = [];
+
+      db.companies.forEach(comp => {
+        comp.expats.forEach(exp => {
+          const isDone = exp.currentStageIndex >= db.stages.length - 1 &&
+                         exp.checklist.every(c => c.done);
+          if (isDone) {
+            completedCount++;
+          } else {
+            totalActiveExpats++;
+            const rem = getRemainingWorkDays(exp.dueDate);
+            if (rem <= 3) nearDeadlineCount++;
+            activeTasks.push({ comp, exp, rem });
+          }
+        });
+      });
+
+      // Urutkan berdasarkan deadline terdekat
+      activeTasks.sort((a, b) => a.rem - b.rem);
+
+      return `
+        <!-- Sapaan Minimalis -->
+        <div class="pt-1">
+          <p class="text-xs font-medium text-slate-500">Selamat bekerja,</p>
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">${db.settings.userName || 'Konsultan TKA'}</h2>
+        </div>
+
+        <!-- 3 Kartu Ringkasan Utama -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="glass-card p-3.5 rounded-3xl">
+            <div class="w-8 h-8 rounded-xl bg-emerald-800/10 text-emerald-800 flex items-center justify-center mb-2">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </div>
+            <div class="text-2xl font-extrabold text-slate-900">${totalActiveExpats}</div>
+            <div class="text-[11px] font-semibold text-slate-500 leading-tight mt-0.5">TKA Diproses</div>
+          </div>
+
+          <div class="glass-card p-3.5 rounded-3xl">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center mb-2">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </div>
+            <div class="text-2xl font-extrabold text-amber-700">${nearDeadlineCount}</div>
+            <div class="text-[11px] font-semibold text-slate-500 leading-tight mt-0.5">Deadline ≤3 Hr</div>
+          </div>
+
+          <div class="glass-card p-3.5 rounded-3xl">
+            <div class="w-8 h-8 rounded-xl bg-sky-600/10 text-sky-700 flex items-center justify-center mb-2">
+              <i data-lucide="check-check" class="w-4 h-4"></i>
+            </div>
+            <div class="text-2xl font-extrabold text-slate-900">${completedCount}</div>
+            <div class="text-[11px] font-semibold text-slate-500 leading-tight mt-0.5">Izin Selesai</div>
+          </div>
+        </div>
+
+        <!-- Quick Actions Grid (2x2) mirip referensi -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 px-1">Aksi Cepat</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="openNewClientModal()" class="glass-card p-3.5 rounded-2xl flex items-center gap-3 text-left active:scale-[0.98] transition">
+              <div class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="building-2" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-800">Tambah PT</div>
+                <div class="text-[10px] text-slate-500">Klien perusahaan baru</div>
+              </div>
+            </button>
+
+            <button onclick="openAddExpatModal()" class="glass-card p-3.5 rounded-2xl flex items-center gap-3 text-left active:scale-[0.98] transition">
+              <div class="w-9 h-9 rounded-xl bg-emerald-700/15 text-emerald-800 flex items-center justify-center shrink-0">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-800">Tambah TKA</div>
+                <div class="text-[10px] text-slate-500">Input paspor & izin</div>
+              </div>
+            </button>
+
+            <button onclick="switchTab('templates')" class="glass-card p-3.5 rounded-2xl flex items-center gap-3 text-left active:scale-[0.98] transition">
+              <div class="w-9 h-9 rounded-xl bg-emerald-700/15 text-emerald-800 flex items-center justify-center shrink-0">
+                <i data-lucide="file-edit" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-800">Edit Syarat</div>
+                <div class="text-[10px] text-slate-500">Update aturan terbaru</div>
+              </div>
+            </button>
+
+            <button onclick="switchTab('clients')" class="glass-card p-3.5 rounded-2xl flex items-center gap-3 text-left active:scale-[0.98] transition">
+              <div class="w-9 h-9 rounded-xl bg-emerald-700/15 text-emerald-800 flex items-center justify-center shrink-0">
+                <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-800">Semua Klien</div>
+                <div class="text-[10px] text-slate-500">${db.companies.length} Perusahaan</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Fokus Pekerjaan Aktif -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Prioritas Pengurusan</h3>
+            <span class="text-[11px] font-semibold text-emerald-800">${activeTasks.length} Berjalan</span>
+          </div>
+
+          ${activeTasks.length === 0 ? `
+            <div class="glass-card p-6 rounded-3xl text-center">
+              <p class="text-sm font-bold text-slate-700">Semua Pengurusan Selesai!</p>
+              <p class="text-xs text-slate-500 mt-1">Ketuk tombol "+ Klien / TKA" di atas untuk menambah pekerjaan baru.</p>
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              ${activeTasks.map(({ comp, exp, rem }) => {
+                const stage = db.stages[exp.currentStageIndex] || db.stages[0];
+                const doneChk = exp.checklist.filter(c => c.done).length;
+                const totalChk = exp.checklist.length;
+                const pct = totalChk ? Math.round((doneChk / totalChk) * 100) : 0;
+
+                let badgeClass = 'bg-emerald-100 text-emerald-800';
+                let badgeText = `${rem} hari kerja lagi`;
+                if (rem < 0) {
+                  badgeClass = 'bg-rose-100 text-rose-700';
+                  badgeText = `Lewat ${Math.abs(rem)} hari`;
+                } else if (rem <= 3) {
+                  badgeClass = 'bg-amber-100 text-amber-800';
+                  badgeText = rem === 0 ? 'Jatuh tempo hari ini' : `Sisa ${rem} hari kerja`;
+                }
+
+                return `
+                  <div onclick="openExpatDetail('${comp.id}', '${exp.id}')" class="glass-card p-4 rounded-3xl active:scale-[0.99] transition cursor-pointer">
+                    <div class="flex justify-between items-start gap-2">
+                      <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">${comp.name}</span>
+                        <h4 class="text-sm font-extrabold text-slate-900 mt-0.5">${exp.name} <span class="font-medium text-slate-500 text-xs">(${exp.nationality})</span></h4>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${badgeClass}">
+                        ${badgeText}
+                      </span>
+                    </div>
+
+                    <!-- Mini Stepper Indicator -->
+                    <div class="mt-3 flex items-center justify-between text-[11px]">
+                      <span class="font-semibold text-slate-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+                        ${stage.name}
+                      </span>
+                      <span class="font-bold text-slate-600">${pct}%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden mt-1.5">
+                      <div class="h-full bg-emerald-700 rounded-full transition-all" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. VIEW: DAFTAR PERUSAHAAN & TKA
+    // =========================================================================
+    function renderClientsListView() {
+      return `
+        <div class="flex items-center justify-between pt-1">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Perusahaan Klien</h2>
+            <p class="text-xs text-slate-500">Kelola Akun TKA Online, WLKP & daftar TKA</p>
+          </div>
+          <button onclick="openNewClientModal()" class="bg-emerald-800 text-white px-3.5 py-2 rounded-2xl text-xs font-bold shadow-md shadow-emerald-900/15 active:scale-95 transition">
+            + PT Baru
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          ${db.companies.length === 0 ? `
+            <div class="glass-card p-6 rounded-3xl text-center">
+              <p class="text-sm font-bold text-slate-700">Belum ada perusahaan klien</p>
+              <p class="text-xs text-slate-500 mt-1">Tambahkan PT klien pertama Anda untuk mulai mencatat izin TKA.</p>
+            </div>
+          ` : db.companies.map(comp => {
+            const ptDone = comp.companyChecklist.filter(c => c.done).length;
+            const ptTotal = comp.companyChecklist.length;
+            const legalReady = ptDone === ptTotal && ptTotal > 0;
+
+            return `
+              <div onclick="openCompanyDetail('${comp.id}')" class="glass-card p-4 rounded-3xl active:scale-[0.99] transition cursor-pointer">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-900/10 text-emerald-800 flex items-center justify-center font-extrabold text-base shrink-0">
+                      ${comp.name.substring(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3 class="text-sm font-extrabold text-slate-900">${comp.name}</h3>
+                      <p class="text-xs text-slate-500">PIC: ${comp.picName || '-'}</p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${legalReady ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                    ${legalReady ? 'Akun & WLKP Siap' : `Legalitas PT ${ptDone}/${ptTotal}`}
+                  </span>
+                </div>
+
+                <div class="mt-3 pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-600">${comp.expats.length} Tenaga Kerja Asing</span>
+                  <span class="text-emerald-800 font-bold flex items-center gap-1">
+                    Buka Detail <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. VIEW: DETAIL PERUSAHAAN (LEGALITAS PT + LIST TKA + COPY LAPORAN WA)
+    // =========================================================================
+    function openCompanyDetail(compId) {
+      selectedCompanyId = compId;
+      selectedExpatId = null;
+      render();
+    }
+
+    function renderCompanyDetailView(compId) {
+      const comp = db.companies.find(c => c.id === compId);
+      if (!comp) return renderClientsListView();
+
+      return `
+        <!-- Tombol Kembali -->
+        <div class="flex items-center justify-between">
+          <button onclick="switchTab('clients')" class="glass-card px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-bold text-slate-700">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
+          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="copyWhatsAppReport('${comp.id}')" class="glass-card px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Laporan WA
+            </button>
+            <button onclick="deleteCompany('${comp.id}')" class="glass-card p-1.5 rounded-xl text-rose-600">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Info Header PT -->
+        <div class="glass-card p-4 rounded-3xl">
+          <h2 class="text-base font-extrabold text-slate-900">${comp.name}</h2>
+          <p class="text-xs text-slate-500 mt-0.5">PIC HRD: ${comp.picName || '-'} • ${comp.picPhone || '-'}</p>
+        </div>
+
+        <!-- Jalur 1: Kesiapan Legalitas PT (Akun TKA Online & WLKP) -->
+        <div class="glass-card p-4 rounded-3xl">
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">1. Legalitas Perusahaan (Akun & WLKP)</h3>
+              <p class="text-[11px] text-slate-500">Syarat dasar sebelum pengajuan RPTKA</p>
+            </div>
+            <button onclick="openAddCompanyCheckModal('${comp.id}')" class="text-xs font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-lg">
+              + Item
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            ${comp.companyChecklist.map(chk => `
+              <div onclick="toggleCompanyCheck('${comp.id}', '${chk.id}')" class="flex items-center justify-between p-2.5 rounded-2xl bg-white/60 border border-white cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-5 h-5 rounded-lg flex items-center justify-center ${chk.done ? 'bg-emerald-700 text-white' : 'border-2 border-slate-300 bg-white'}">
+                    ${chk.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                  </div>
+                  <span class="text-xs font-semibold ${chk.done ? 'line-through text-slate-400' : 'text-slate-800'}">${chk.title}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Jalur 2: Daftar TKA Perusahaan Ini -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">2. Daftar TKA (${comp.expats.length})</h3>
+            <button onclick="openAddExpatModal('${comp.id}')" class="bg-emerald-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm">
+              + Tambah TKA
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            ${comp.expats.length === 0 ? `
+              <div class="glass-card p-5 rounded-3xl text-center">
+                <p class="text-xs font-semibold text-slate-600">Belum ada TKA di perusahaan ini.</p>
+              </div>
+            ` : comp.expats.map(exp => {
+              const stage = db.stages[exp.currentStageIndex] || db.stages[0];
+              const doneCnt = exp.checklist.filter(c => c.done).length;
+              const totCnt = exp.checklist.length;
+              const pct = totCnt ? Math.round((doneCnt / totCnt) * 100) : 0;
+
+              return `
+                <div onclick="openExpatDetail('${comp.id}', '${exp.id}')" class="glass-card p-4 rounded-3xl active:scale-[0.99] transition cursor-pointer">
+                  <div class="flex justify-between items-start">
+                    <div>
+                      <h4 class="text-sm font-extrabold text-slate-900">${exp.name}</h4>
+                      <p class="text-[11px] text-slate-500">Paspor: <span class="font-semibold text-slate-700">${exp.passportNo}</span> • ${exp.nationality}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                      ${stage.short}
+                    </span>
+                  </div>
+
+                  <div class="mt-3 flex items-center justify-between text-[11px] text-slate-600">
+                    <span>Target: <b>${formatDateID(exp.dueDate)}</b> (${exp.workDaysEst} hr kerja)</span>
+                    <span class="font-bold text-emerald-800">${doneCnt}/${totCnt} Syarat (${pct}%)</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. VIEW: DETAIL TKA (STEPPER TAHAPAN, CHECKLIST PER TAHAP, BILLING & NOTES)
+    // =========================================================================
+    function openExpatDetail(compId, expId) {
+      selectedCompanyId = compId;
+      selectedExpatId = expId;
+      render();
+    }
+
+    function renderExpatDetailView(compId, expId) {
+      const comp = db.companies.find(c => c.id === compId);
+      if (!comp) return renderClientsListView();
+      const exp = comp.expats.find(e => e.id === expId);
+      if (!exp) return renderCompanyDetailView(compId);
+
+      const rem = getRemainingWorkDays(exp.dueDate);
+
+      return `
+        <!-- Top Bar -->
+        <div class="flex items-center justify-between">
+          <button onclick="openCompanyDetail('${comp.id}')" class="glass-card px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-bold text-slate-700">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> ${comp.name}
+          </button>
+          <button onclick="deleteExpat('${comp.id}', '${exp.id}')" class="glass-card p-1.5 rounded-xl text-rose-600">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Profil TKA Card -->
+        <div class="glass-card p-4 rounded-3xl">
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">${exp.serviceType}</span>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">${exp.name}</h2>
+              <p class="text-xs text-slate-500">${exp.nationality} • Paspor: <b class="text-slate-800">${exp.passportNo}</b></p>
+              <p class="text-xs text-slate-500 mt-0.5">Jabatan: ${exp.position || '-'}</p>
+            </div>
+            <div class="text-right">
+              <div class="px-2.5 py-1 rounded-xl text-[10px] font-bold ${rem < 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">
+                ${rem < 0 ? `Telat ${Math.abs(rem)} hr` : `Sisa ${rem} hr kerja`}
+              </div>
+              <p class="text-[10px] text-slate-500 mt-1">Deadline: ${formatDateID(exp.dueDate)}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Horizontal Pipeline Stepper (Ketuk untuk pindah tahap) -->
+        <div class="glass-card p-4 rounded-3xl">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Tahapan Proses (Ketuk untuk Ubah)</h3>
+          </div>
+          <div class="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar pb-1">
+            ${db.stages.map((stg, idx) => {
+              const isCompleted = idx < exp.currentStageIndex;
+              const isCurrent = idx === exp.currentStageIndex;
+              let circleStyle = 'bg-white text-slate-400 border border-slate-200';
+              if (isCompleted) circleStyle = 'bg-emerald-700 text-white';
+              if (isCurrent) circleStyle = 'bg-emerald-900 text-white ring-4 ring-emerald-700/20';
+
+              return `
+                <button onclick="setExpatStage('${comp.id}', '${exp.id}', ${idx})" class="flex flex-col items-center min-w-[62px] text-center group">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold transition ${circleStyle}">
+                    ${isCompleted ? '✓' : idx + 1}
+                  </div>
+                  <span class="text-[10px] mt-1.5 font-bold leading-tight ${isCurrent ? 'text-emerald-900' : 'text-slate-500'}">
+                    ${stg.short}
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Nomor Billing / Pengajuan & Catatan Proses -->
+        <div class="glass-card p-4 rounded-3xl space-y-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1">No. Pengajuan / Kode Billing (DKP-TKA / PNBP)</label>
+            <input type="text" value="${exp.billingCode || ''}"
+              onchange="updateExpatField('${comp.id}', '${exp.id}', 'billingCode', this.value)"
+              placeholder="Contoh: Kode Billing Simponi / No. RPTKA..."
+              class="w-full px-3 py-2 rounded-xl bg-white/80 border border-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1">Catatan Progres / Kendala Lapangan</label>
+            <textarea rows="2"
+              onchange="updateExpatField('${comp.id}', '${exp.id}', 'notes', this.value)"
+              placeholder="Catat revisi Kemnaker, jadwal biometrik, atau resi pengiriman..."
+              class="w-full px-3 py-2 rounded-xl bg-white/80 border border-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">${exp.notes || ''}</textarea>
+          </div>
+        </div>
+
+        <!-- Checklist Persyaratan & Tahapan TKA (Bisa Tambah/Hapus Satuan) -->
+        <div class="glass-card p-4 rounded-3xl">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Checklist Persyaratan & Proses</h3>
+              <p class="text-[11px] text-slate-500">Ketuk item untuk centang selesai</p>
+            </div>
+            <button onclick="openAddExpatCustomCheckModal('${comp.id}', '${exp.id}')" class="bg-emerald-800 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-bold">
+              + Syarat Khusus
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            ${db.stages.map(stg => {
+              const items = exp.checklist.filter(c => c.stageId === stg.id);
+              if (items.length === 0) return '';
+              return `
+                <div>
+                  <div class="text-[11px] font-extrabold text-emerald-800 mb-1.5">${stg.name}</div>
+                  <div class="space-y-1.5">
+                    ${items.map(chk => `
+                      <div class="flex items-center justify-between p-2.5 rounded-2xl bg-white/65 border border-white">
+                        <div onclick="toggleExpatCheck('${comp.id}', '${exp.id}', '${chk.id}')" class="flex items-center gap-2.5 flex-1 cursor-pointer">
+                          <div class="w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${chk.done ? 'bg-emerald-700 text-white' : 'border-2 border-slate-300 bg-white'}">
+                            ${chk.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                          </div>
+                          <span class="text-xs font-semibold ${chk.done ? 'line-through text-slate-400' : 'text-slate-800'}">${chk.title}</span>
+                        </div>
+                        <button onclick="removeExpatCheckItem('${comp.id}', '${exp.id}', '${chk.id}')" class="text-slate-400 hover:text-rose-600 p-1">
+                          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. VIEW: MASTER TEMPLATE PERSYARATAN (100% EDITABLE SESUAI REGULASI)
+    // =========================================================================
+    function renderMasterTemplateView() {
+      const filtered = db.masterChecklist.filter(m => m.scope === templateFilterScope);
+
+      return `
+        <div class="pt-1 flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Master Persyaratan</h2>
+            <p class="text-xs text-slate-500">Sesuaikan daftar dokumen jika ada aturan baru</p>
+          </div>
+          <button onclick="openMasterItemModal()" class="bg-emerald-800 text-white px-3.5 py-2 rounded-2xl text-xs font-bold shadow-md">
+            + Tambah Syarat
+          </button>
+        </div>
+
+        <!-- Filter Scope -->
+        <div class="glass-card p-1.5 rounded-2xl grid grid-cols-2 gap-1.5">
+          <button onclick="templateFilterScope='TKA'; render();" class="py-2 rounded-xl text-xs font-bold transition ${templateFilterScope === 'TKA' ? 'bg-emerald-800 text-white shadow' : 'text-slate-600'}">
+            Syarat Individu TKA
+          </button>
+          <button onclick="templateFilterScope='COMPANY'; render();" class="py-2 rounded-xl text-xs font-bold transition ${templateFilterScope === 'COMPANY' ? 'bg-emerald-800 text-white shadow' : 'text-slate-600'}">
+            Legalitas PT (Akun/WLKP)
+          </button>
+        </div>
+
+        <!-- Daftar Master Item -->
+        <div class="space-y-2">
+          ${filtered.map(item => {
+            const stg = db.stages.find(s => s.id === item.stageId);
+            const stageLabel = item.scope === 'COMPANY' ? 'Legalitas Perusahaan' : (stg ? stg.name : 'Umum');
+            return `
+              <div class="glass-card p-3.5 rounded-2xl flex items-center justify-between gap-3">
+                <div class="flex-1">
+                  <span class="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">${stageLabel}</span>
+                  <p class="text-xs font-bold text-slate-800 mt-0.5">${item.title}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openMasterItemModal('${item.id}')" class="p-2 rounded-xl bg-white/80 text-slate-700 hover:text-emerald-800">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="deleteMasterItem('${item.id}')" class="p-2 rounded-xl bg-white/80 text-rose-600">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="glass-card-subtle p-3.5 rounded-2xl text-[11px] text-slate-600">
+          <b>Info:</b> Perubahan pada Master Persyaratan otomatis diterapkan saat Anda menambahkan Perusahaan atau TKA baru.
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. VIEW: PENGATURAN TAMPILAN (CUSTOM WALLPAPER, OPASITAS MAX 50%, BACKUP)
+    // =========================================================================
+    function renderSettingsView() {
+      const pctOpacity = Math.round((db.settings.wallpaperOpacity || 0) * 100);
+
+      const presetWallpapers = [
+        { name: 'Daun Embun', url: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1080&q=80' },
+        { name: 'Hutan Kabut', url: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1080&q=80' },
+        { name: 'Minimalist Stone', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1080&q=80' },
+        { name: 'Polos Bersih', url: '' }
+      ];
+
+      return `
+        <div class="pt-1">
+          <h2 class="text-lg font-extrabold text-slate-900">Tampilan & Data Lokal</h2>
+          <p class="text-xs text-slate-500">Atur latar belakang Frosted Ice & cadangkan data</p>
+        </div>
+
+        <!-- Nama Pengguna -->
+        <div class="glass-card p-4 rounded-3xl space-y-2">
+          <label class="text-xs font-bold text-slate-700">Nama Sapaan Dashboard</label>
+          <input type="text" value="${db.settings.userName || ''}"
+            onchange="db.settings.userName = this.value; saveDB(); showToast('Nama diperbarui');"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-white/80 border border-white text-xs font-bold text-slate-800 focus:outline-none" />
+        </div>
+
+        <!-- Pengaturan Wallpaper & Opasitas (Maksimal 50%) -->
+        <div class="glass-card p-4 rounded-3xl space-y-4">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Background & Efek Frosted Ice</h3>
+            <p class="text-[11px] text-slate-500">Opasitas dibatasi maksimal 50% agar tulisan tetap nyaman dibaca</p>
+          </div>
+
+          <!-- Slider Opasitas 0% - 50% -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-700">Opasitas Wallpaper</span>
+              <span class="text-emerald-800">${pctOpacity}% (Maks. 50%)</span>
+            </div>
+            <input type="range" min="0" max="50" value="${pctOpacity}"
+              oninput="updateWallpaperOpacity(this.value)"
+              class="w-full" />
+          </div>
+
+          <!-- Pilih Foto dari Galeri HP -->
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1.5">Ganti Foto dari Galeri HP</label>
+            <label class="w-full py-2.5 px-4 rounded-2xl bg-emerald-800 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition">
+              <i data-lucide="image-plus" class="w-4 h-4"></i>
+              <span>Pilih Gambar dari Perangkat</span>
+              <input type="file" accept="image/*" onchange="handleWallpaperUpload(event)" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Preset Tema Bawaan -->
+          <div>
+            <span class="text-[11px] font-bold text-slate-600 block mb-2">Atau Pilih Preset Tema:</span>
+            <div class="grid grid-cols-2 gap-2">
+              ${presetWallpapers.map(wp => `
+                <button onclick="setPresetWallpaper('${wp.url}')" class="p-2.5 rounded-2xl bg-white/70 border border-white text-xs font-bold text-slate-700 hover:border-emerald-600 text-left flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full bg-emerald-700 shrink-0"></span>
+                  <span>${wp.name}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Backup & Restore Database Lokal -->
+        <div class="glass-card p-4 rounded-3xl space-y-3">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Cadangkan Data Lokal (Offline)</h3>
+            <p class="text-[11px] text-slate-500">Simpan salinan semua data klien & master syarat ke memori HP</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportBackupJSON()" class="py-2.5 px-3 rounded-2xl bg-white/85 border border-white text-xs font-bold text-emerald-800 flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i> Export Backup
+            </button>
+            <label class="py-2.5 px-3 rounded-2xl bg-white/85 border border-white text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i> Restore Data
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. MODALS & CRUD ACTIONS
+    // =========================================================================
+    function openModal(htmlContent) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    // Modal Tambah Perusahaan Baru
+    function openNewClientModal() {
+      openModal(`
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-base font-extrabold text-slate-900">Tambah Perusahaan Klien</h3>
+          <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="submitNewClient(event)" class="space-y-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Nama Perusahaan (PT) *</label>
+            <input id="inp-comp-name" required placeholder="Contoh: PT. Global Mandiri Indonesia" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Nama PIC / HRD</label>
+            <input id="inp-comp-pic" placeholder="Contoh: Bapak Budi (HRD)" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">No. WhatsApp PIC</label>
+            <input id="inp-comp-phone" type="tel" placeholder="0812..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-800 text-white text-xs font-bold shadow-lg mt-2">
+            Simpan Perusahaan
+          </button>
+        </form>
+      `);
+    }
+
+    function submitNewClient(e) {
+      e.preventDefault();
+      const name = document.getElementById('inp-comp-name').value.trim();
+      const picName = document.getElementById('inp-comp-pic').value.trim();
+      const picPhone = document.getElementById('inp-comp-phone').value.trim();
+      if (!name) return;
+
+      const compChecklist = db.masterChecklist
+        .filter(m => m.scope === 'COMPANY')
+        .map((m, i) => ({
+          id: 'c_' + Date.now() + '_' + i,
+          title: m.title,
+          done: false
+        }));
+
+      const newComp = {
+        id: 'comp_' + Date.now(),
+        name,
+        picName,
+        picPhone,
+        createdAt: new Date().toISOString(),
+        companyChecklist: compChecklist,
+        expats: []
+      };
+
+      db.companies.unshift(newComp);
+      saveDB();
+      closeModal();
+      showToast('Perusahaan ditambahkan');
+      openCompanyDetail(newComp.id);
+    }
+
+    // Modal Tambah TKA Baru
+    function openAddExpatModal(preselectedCompId = null) {
+      if (db.companies.length === 0) {
+        showToast('Buat perusahaan klien dulu ya!');
+        openNewClientModal();
+        return;
+      }
+
+      const todayStr = new Date().toISOString().split('T')[0];
+
+      openModal(`
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-base font-extrabold text-slate-900">Tambah TKA Baru</h3>
+          <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="submitNewExpat(event)" class="space-y-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Perusahaan Penjamin (PT) *</label>
+            <select id="inp-exp-comp" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold">
+              ${db.companies.map(c => `<option value="${c.id}" ${c.id === preselectedCompId ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Nama Lengkap TKA *</label>
+              <input id="inp-exp-name" required placeholder="Sesuai Paspor" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Kewarganegaraan *</label>
+              <input id="inp-exp-nat" required placeholder="Misal: China / Jepang" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Nomor Paspor *</label>
+              <input id="inp-exp-pass" required placeholder="Nomor Paspor" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs uppercase" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Jabatan di RPTKA</label>
+              <input id="inp-exp-pos" placeholder="Misal: Advisor" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Jenis Layanan</label>
+              <input id="inp-exp-srv" value="KITAS Baru (1 Tahun)" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Estimasi Hari Kerja</label>
+              <input id="inp-exp-days" type="number" min="1" max="90" value="10" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-800 text-white text-xs font-bold shadow-lg mt-2">
+            Simpan & Buat Checklist TKA
+          </button>
+        </form>
+      `);
+    }
+
+    function submitNewExpat(e) {
+      e.preventDefault();
+      const compId = document.getElementById('inp-exp-comp').value;
+      const name = document.getElementById('inp-exp-name').value.trim();
+      const nationality = document.getElementById('inp-exp-nat').value.trim();
+      const passportNo = document.getElementById('inp-exp-pass').value.trim().toUpperCase();
+      const position = document.getElementById('inp-exp-pos').value.trim();
+      const serviceType = document.getElementById('inp-exp-srv').value.trim();
+      const workDaysEst = parseInt(document.getElementById('inp-exp-days').value) || 10;
+
+      const comp = db.companies.find(c => c.id === compId);
+      if (!comp || !name) return;
+
+      const today = new Date();
+      const dueDateObj = addWorkDays(today, workDaysEst);
+
+      const tkaChecklist = db.masterChecklist
+        .filter(m => m.scope === 'TKA')
+        .map((m, idx) => ({
+          id: 'chk_' + Date.now() + '_' + idx,
+          stageId: m.stageId,
+          title: m.title,
+          done: false
+        }));
+
+      const newExpat = {
+        id: 'exp_' + Date.now(),
+        name,
+        nationality,
+        passportNo,
+        position,
+        serviceType,
+        startDate: today.toISOString().split('T')[0],
+        workDaysEst,
+        dueDate: dueDateObj.toISOString().split('T')[0],
+        currentStageIndex: 0,
+        billingCode: '',
+        notes: '',
+        checklist: tkaChecklist
+      };
+
+      comp.expats.unshift(newExpat);
+      saveDB();
+      closeModal();
+      showToast('Data TKA berhasil dibuat');
+      openExpatDetail(comp.id, newExpat.id);
+    }
+
+    // Modal Tambah/Edit Master Persyaratan
+    function openMasterItemModal(editId = null) {
+      const existing = editId ? db.masterChecklist.find(m => m.id === editId) : null;
+
+      openModal(`
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-base font-extrabold text-slate-900">${existing ? 'Edit Syarat Master' : 'Tambah Syarat Master Baru'}</h3>
+          <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="submitMasterItem(event, '${editId || ''}')" class="space-y-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Kategori / Level *</label>
+            <select id="inp-mst-scope" onchange="toggleStageSelectVisibility()" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold">
+              <option value="TKA" ${(existing ? existing.scope : templateFilterScope) === 'TKA' ? 'selected' : ''}>Syarat Individu TKA</option>
+              <option value="COMPANY" ${(existing ? existing.scope : templateFilterScope) === 'COMPANY' ? 'selected' : ''}>Legalitas Perusahaan (PT)</option>
+            </select>
+          </div>
+          <div id="wrap-mst-stage" class="${(existing ? existing.scope : templateFilterScope) === 'COMPANY' ? 'hidden' : ''}">
+            <label class="text-xs font-bold text-slate-700 block mb-1">Masuk ke Tahapan Proses</label>
+            <select id="inp-mst-stage" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold">
+              ${db.stages.map(s => `<option value="${s.id}" ${existing && existing.stageId === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Nama Dokumen / Tahap Syarat *</label>
+            <input id="inp-mst-title" required value="${existing ? existing.title : ''}" placeholder="Contoh: Surat Keterangan Domisili / SKTT" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-800 text-white text-xs font-bold shadow-lg mt-2">
+            Simpan Perubahan Master
+          </button>
+        </form>
+      `);
+    }
+
+    function toggleStageSelectVisibility() {
+      const sc = document.getElementById('inp-mst-scope').value;
+      const wrap = document.getElementById('wrap-mst-stage');
+      if (sc === 'COMPANY') wrap.classList.add('hidden');
+      else wrap.classList.remove('hidden');
+    }
+
+    function submitMasterItem(e, editId) {
+      e.preventDefault();
+      const scope = document.getElementById('inp-mst-scope').value;
+      const stageId = scope === 'COMPANY' ? 'LEGAL' : document.getElementById('inp-mst-stage').value;
+      const title = document.getElementById('inp-mst-title').value.trim();
+      if (!title) return;
+
+      if (editId) {
+        const item = db.masterChecklist.find(m => m.id === editId);
+        if (item) {
+          item.scope = scope;
+          item.stageId = stageId;
+          item.title = title;
+        }
+      } else {
+        db.masterChecklist.push({
+          id: 'm_' + Date.now(),
+          scope,
+          stageId,
+          title,
+          required: true
+        });
+      }
+
+      templateFilterScope = scope;
+      saveDB();
+      closeModal();
+      showToast('Master persyaratan disimpan');
+      render();
+    }
+
+    function deleteMasterItem(id) {
+      db.masterChecklist = db.masterChecklist.filter(m => m.id !== id);
+      saveDB();
+      showToast('Item dihapus dari master');
+      render();
+    }
+
+    // Modal Tambah Syarat Ad-Hoc pada TKA tertentu
+    function openAddExpatCustomCheckModal(compId, expId) {
+      openModal(`
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-base font-extrabold text-slate-900">Tambah Syarat Khusus TKA</h3>
+          <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="submitExpatCustomCheck(event, '${compId}', '${expId}')" class="space-y-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Tahapan</label>
+            <select id="inp-adhoc-stage" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold">
+              ${db.stages.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Nama Dokumen Tambahan *</label>
+            <input id="inp-adhoc-title" required placeholder="Misal: Surat Rekomendasi Kementerian Teknis" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-800 text-white text-xs font-bold shadow-lg">
+            Tambahkan ke TKA Ini
+          </button>
+        </form>
+      `);
+    }
+
+    function submitExpatCustomCheck(e, compId, expId) {
+      e.preventDefault();
+      const stageId = document.getElementById('inp-adhoc-stage').value;
+      const title = document.getElementById('inp-adhoc-title').value.trim();
+      const comp = db.companies.find(c => c.id === compId);
+      const exp = comp?.expats.find(x => x.id === expId);
+      if (!exp || !title) return;
+
+      exp.checklist.push({
+        id: 'chk_' + Date.now(),
+        stageId,
+        title,
+        done: false
+      });
+      saveDB();
+      closeModal();
+      showToast('Syarat khusus ditambahkan');
+      render();
+    }
+
+    // Modal Tambah Legalitas PT
+    function openAddCompanyCheckModal(compId) {
+      openModal(`
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-base font-extrabold text-slate-900">Tambah Syarat Legalitas PT</h3>
+          <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="submitCompanyCheck(event, '${compId}')" class="space-y-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Nama Dokumen / Akun PT *</label>
+            <input id="inp-ptchk-title" required placeholder="Misal: Akun OSS RBA / NIB" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-800 text-white text-xs font-bold shadow-lg">
+            Tambahkan
+          </button>
+        </form>
+      `);
+    }
+
+    function submitCompanyCheck(e, compId) {
+      e.preventDefault();
+      const title = document.getElementById('inp-ptchk-title').value.trim();
+      const comp = db.companies.find(c => c.id === compId);
+      if (!comp || !title) return;
+      comp.companyChecklist.push({ id: 'c_' + Date.now(), title, done: false });
+      saveDB();
+      closeModal();
+      render();
+    }
+
+    // =========================================================================
+    // 11. INTERACTIVE TOGGLES, STAGE UPDATES & WHATSAPP REPORT
+    // =========================================================================
+    function toggleCompanyCheck(compId, chkId) {
+      const comp = db.companies.find(c => c.id === compId);
+      const chk = comp?.companyChecklist.find(x => x.id === chkId);
+      if (chk) {
+        chk.done = !chk.done;
+        saveDB();
+        render();
+      }
+    }
+
+    function toggleExpatCheck(compId, expId, chkId) {
+      const comp = db.companies.find(c => c.id === compId);
+      const exp = comp?.expats.find(e => e.id === expId);
+      const chk = exp?.checklist.find(c => c.id === chkId);
+      if (chk) {
+        chk.done = !chk.done;
+        saveDB();
+        render();
+      }
+    }
+
+    function removeExpatCheckItem(compId, expId, chkId) {
+      const comp = db.companies.find(c => c.id === compId);
+      const exp = comp?.expats.find(e => e.id === expId);
+      if (exp) {
+        exp.checklist = exp.checklist.filter(c => c.id !== chkId);
+        saveDB();
+        render();
+      }
+    }
+
+    function setExpatStage(compId, expId, stageIdx) {
+      const comp = db.companies.find(c => c.id === compId);
+      const exp = comp?.expats.find(e => e.id === expId);
+      if (exp) {
+        exp.currentStageIndex = stageIdx;
+        saveDB();
+        showToast(`Tahap: ${db.stages[stageIdx].short}`);
+        render();
+      }
+    }
+
+    function updateExpatField(compId, expId, field, value) {
+      const comp = db.companies.find(c => c.id === compId);
+      const exp = comp?.expats.find(e => e.id === expId);
+      if (exp) {
+        exp[field] = value;
+        saveDB();
+        showToast('Catatan tersimpan');
+      }
+    }
+
+    function deleteCompany(compId) {
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-2">Hapus Perusahaan Klien?</h3>
+        <p class="text-xs text-slate-600 mb-4">Seluruh data TKA di bawah perusahaan ini juga akan terhapus permanen dari HP Anda.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="closeModal()" class="py-2.5 rounded-2xl bg-slate-100 text-xs font-bold text-slate-700">Batal</button>
+          <button onclick="confirmDeleteCompany('${compId}')" class="py-2.5 rounded-2xl bg-rose-600 text-xs font-bold text-white">Ya, Hapus</button>
+        </div>
+      `);
+    }
+
+    function confirmDeleteCompany(compId) {
+      db.companies = db.companies.filter(c => c.id !== compId);
+      saveDB();
+      closeModal();
+      switchTab('clients');
+      showToast('Perusahaan dihapus');
+    }
+
+    function deleteExpat(compId, expId) {
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-2">Hapus Data TKA?</h3>
+        <p class="text-xs text-slate-600 mb-4">Data checklist dan progres TKA ini akan dihapus permanen.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="closeModal()" class="py-2.5 rounded-2xl bg-slate-100 text-xs font-bold text-slate-700">Batal</button>
+          <button onclick="confirmDeleteExpat('${compId}', '${expId}')" class="py-2.5 rounded-2xl bg-rose-600 text-xs font-bold text-white">Ya, Hapus</button>
+        </div>
+      `);
+    }
+
+    function confirmDeleteExpat(compId, expId) {
+      const comp = db.companies.find(c => c.id === compId);
+      if (comp) {
+        comp.expats = comp.expats.filter(e => e.id !== expId);
+        saveDB();
+      }
+      closeModal();
+      openCompanyDetail(compId);
+      showToast('Data TKA dihapus');
+    }
+
+    // Generate & Copy Laporan WhatsApp 1-Klik
+    function copyWhatsAppReport(compId) {
+      const comp = db.companies.find(c => c.id === compId);
+      if (!comp) return;
+
+      const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      let lines = [`*UPDATE PROGRES IZIN TKA - ${comp.name.toUpperCase()}*`, `Tanggal: ${todayStr}`, ``];
+
+      const ptPending = comp.companyChecklist.filter(c => !c.done);
+      if (ptPending.length > 0) {
+        lines.push(`*Legalitas Perusahaan:*`);
+        ptPending.forEach(p => lines.push(`- Menunggu: ${p.title}`));
+        lines.push(``);
+      }
+
+      lines.push(`*Status Pengurusan TKA:*`);
+      if (comp.expats.length === 0) {
+        lines.push(`- Belum ada pengajuan TKA.`);
+      } else {
+        comp.expats.forEach((exp, idx) => {
+          const stg = db.stages[exp.currentStageIndex] || db.stages[0];
+          const pendingDocs = exp.checklist.filter(c => !c.done && c.stageId === 'stg_1').map(c => c.title);
+          lines.push(`${idx + 1}. *${exp.name}* (${exp.passportNo})`);
+          lines.push(`   • Tahap: ${stg.name}`);
+          lines.push(`   • Est. Selesai: ${formatDateID(exp.dueDate)}`);
+          if (pendingDocs.length > 0) {
+            lines.push(`   • Kurang Dokumen: ${pendingDocs.join(', ')}`);
+          }
+          if (exp.notes) {
+            lines.push(`   • Catatan: ${exp.notes}`);
+          }
+        });
+      }
+
+      const text = lines.join('\n');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Laporan disalin! Siap paste ke WA');
+        });
+      } else {
+        showToast('Gagal menyalin otomatis');
+      }
+    }
+
+    // =========================================================================
+    // 12. WALLPAPER & BACKUP HANDLERS
+    // =========================================================================
+    function updateWallpaperOpacity(val) {
+      const clamped = Math.min(50, Math.max(0, parseInt(val) || 0));
+      db.settings.wallpaperOpacity = clamped / 100;
+      saveDB();
+      // Update label teks slider tanpa re-render penuh agar tidak putus drag
+      const label = document.querySelector('#app-content span.text-emerald-800');
+      if (label) label.textContent = `${clamped}% (Maks. 50%)`;
+    }
+
+    function setPresetWallpaper(url) {
+      db.settings.wallpaperUrl = url;
+      saveDB();
+      showToast('Latar belakang diperbarui');
+    }
+
+    function handleWallpaperUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      // Kompres gambar menggunakan Canvas agar ringan di localStorage Android
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 1080;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          db.settings.wallpaperUrl = compressedDataUrl;
+          saveDB();
+          showToast('Wallpaper galeri diterapkan');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function exportBackupJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", `ExpatFlow_Backup_${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+      showToast('File backup diunduh');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.companies) && Array.isArray(parsed.masterChecklist)) {
+            db = parsed;
+            saveDB();
+            render();
+            showToast('Data berhasil dipulihkan!');
+          } else {
+            showToast('Format file backup tidak valid');
+          }
+        } catch (err) {
+          showToast('Gagal membaca file JSON');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Inisialisasi awal saat halaman dibuka
+    applyWallpaperSettings();
+    render();
+  </script>
+</body>
+</html>
+```
