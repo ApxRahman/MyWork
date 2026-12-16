@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#E9F3FC">
+<title>Tracker Permit</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="bg-base" aria-hidden="true">
+  <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".9"/><stop offset="1" stop-color="#9CC8F0" stop-opacity=".35"/></linearGradient>
+    </defs>
+    <polygon points="0,0 230,0 140,210 0,300" fill="url(#gA)" opacity=".7"/>
+    <polygon points="230,0 390,0 390,170 300,120" fill="#CBE3F8" opacity=".6"/>
+    <polygon points="140,210 300,120 390,170 390,360 230,320" fill="#FFFFFF" opacity=".35"/>
+    <polygon points="0,300 140,210 230,320 120,470 0,520" fill="#A9D0F2" opacity=".3"/>
+    <polygon points="230,320 390,360 390,560 270,520" fill="#FFFFFF" opacity=".4"/>
+    <polygon points="120,470 270,520 330,700 160,760" fill="#8FC0EE" opacity=".22"/>
+    <polygon points="0,520 120,470 160,760 0,844" fill="#FFFFFF" opacity=".35"/>
+    <polygon points="160,760 330,700 390,844 200,844" fill="#B7D8F4" opacity=".45"/>
+    <polygon points="330,700 390,560 390,844" fill="#FFFFFF" opacity=".3"/>
+    <g stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1" fill="none"><path d="M0 300 L140 210 L300 120 L390 170"/><path d="M140 210 L230 320 L390 360"/><path d="M120 470 L270 520 L390 560"/><path d="M230 320 L120 470 L160 760"/><path d="M270 520 L330 700"/></g>
+  </svg>
+</div>
+<div class="bg-wall" id="wall" hidden aria-hidden="true"></div>
+
+<main id="app"></main>
+
+<nav id="nav" aria-label="Navigasi utama">
+  <a href="#/" data-nav="home"></a>
+  <a href="#/kasus" data-nav="cases"></a>
+  <a href="#/klien" data-nav="clients"></a>
+  <a href="#/pengaturan" data-nav="settings"></a>
+</nav>
+
+<div id="overlay-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/views.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

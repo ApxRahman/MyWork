@@ -1,0 +1,8 @@
+{
+  "appId": "com.apxrahman.trackerpermit",
+  "appName": "Tracker Permit",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
